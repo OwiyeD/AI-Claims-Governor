@@ -16,9 +16,12 @@ Full spec: `ClaimGov_AI_Hackathon_Documentation_v2.docx`. This prototype impleme
 
 - **Backend**: Python + FastAPI orchestration engine, six agents (Intake, Evidence, Policy, Risk, Governance, Human
   Review), SQLite for the evidence graph and the hash-chained immutable audit log.
-- **Frontend**: Streamlit (the doc's "rapid prototyping option").
+- **Frontend**: React + TypeScript + Vite, Tailwind CSS, React Router, Recharts (the doc Section 18.1 primary
+  dashboard choice — this branch replaces the `main` branch's Streamlit rapid-prototype frontend with it).
 
 ## Setup
+
+Backend:
 
 ```bash
 python -m venv .venv
@@ -30,6 +33,13 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
+Frontend:
+
+```bash
+cd frontend
+npm install
+```
+
 ## Run
 
 Two processes, in separate terminals (from the project root):
@@ -39,10 +49,15 @@ Two processes, in separate terminals (from the project root):
 uvicorn backend.main:app --reload
 
 # Terminal 2 -- frontend
-streamlit run frontend/app.py
+cd frontend
+npm run dev
 ```
 
-Streamlit opens at `http://localhost:8501`; FastAPI docs are at `http://localhost:8000/docs`.
+Vite serves the app at `http://localhost:5173`; FastAPI docs are at `http://localhost:8000/docs`. The frontend reads
+the backend URL from `VITE_API_BASE` (see `frontend/.env.example`), defaulting to `http://127.0.0.1:8000`. Backend
+CORS is already open (`allow_origins=["*"]`) so no proxy config is needed.
+
+To build/preview a production bundle: `npm run build && npm run preview` (from `frontend/`).
 
 ## Run the tests
 
@@ -57,20 +72,21 @@ failure.
 
 ## Demo script (doc Section 20/21)
 
-1. **Submit Claim** — pick `OM-2025-001942` (police abstract + vehicle photos + medical report + repair estimate,
-   per the doc's walkthrough) and run the pipeline. Point out this is the doc's own worked example.
-2. **Decision Card** — instead of a bare fraud score, show the composite view: Decision Confidence 94%, Evidence
-   Quality 89%, Policy Compliance PASS, Explainability 100%, Bias Check PASS, **Human Review Required**, Governance
-   Score 96. Open the Governance Scorecard breakdown and the evidence graph table underneath.
-3. **Human Review** — try to `APPROVE` as a `claims_officer` without manager approval → the segregation-of-duties
-   gate rejects it (Section 11.1, closing the "42% internal fraud" / "inadequate segregation of duties" gap). Then
-   submit with a justification and `manager_approved` checked → it goes through.
-4. **Audit Trail** — show the override entry hash-chained onto the pipeline's own entries; run the chain-integrity
-   check live.
-5. **Governance Dashboard** — process a couple more mock claims (`OM-2025-002011` clean, `OM-2025-002233` lapsed
-   policy, `OM-2025-002390` bias anomaly) so the dashboard shows a mixed portfolio: average Governance Score, action
-   mix, and the 2024→2025 fraud-averted decline from the doc's industry evidence (Section 3), framed as the gap this
-   tool is built to close.
+1. **Submit Claim** (`/submit`) — pick `OM-2025-001942` (police abstract + vehicle photos + medical report + repair
+   estimate, per the doc's walkthrough) and run the pipeline. Point out this is the doc's own worked example.
+2. **Decision Card** (`/claims/:claimId`) — instead of a bare fraud score, show the composite view: Decision
+   Confidence 94%, Evidence Quality 89%, Policy Compliance PASS, Explainability 100%, Bias Check PASS, **Human
+   Review Required**, Governance Score 96. Open the Governance Scorecard breakdown and the evidence graph table
+   underneath.
+3. **Human Review** (`/claims/:claimId/review`) — try to `APPROVE` as a `claims_officer` without manager approval →
+   the segregation-of-duties gate rejects it (Section 11.1, closing the "42% internal fraud" / "inadequate
+   segregation of duties" gap). Then submit with a justification and `manager_approved` checked → it goes through.
+4. **Audit Trail** (`/audit`) — show the override entry hash-chained onto the pipeline's own entries; the
+   chain-integrity banner verifies live on every load.
+5. **Governance Dashboard** (`/dashboard`) — process a couple more mock claims (`OM-2025-002011` clean,
+   `OM-2025-002233` lapsed policy, `OM-2025-002390` bias anomaly) so the dashboard shows a mixed portfolio: average
+   Governance Score, action mix, and the 2024→2025 fraud-averted decline from the doc's industry evidence (Section
+   3), framed as the gap this tool is built to close.
 
 ## Project layout
 
@@ -85,8 +101,10 @@ backend/
   governance/               Governance Score formula (doc Section 9) + simulated explanation
   audit/                   SHA-256 hash-chained audit trail
 frontend/
-  app.py                   Landing page
-  pages/                   Submit Claim, Decision Card, Human Review, Audit Trail, Governance Dashboard
+  src/api/                 client.ts (fetch wrapper) + types.ts (TS mirror of the backend's JSON contracts)
+  src/context/             LastClaimContext -- remembers the last processed claim across pages
+  src/components/          NavBar, StatusPill, ScoreBar
+  src/pages/               Home, SubmitClaim, DecisionCard, HumanReview, AuditTrail, GovernanceDashboard
 tests/
   test_pipeline.py          Regression test against the doc's worked example
 ```
