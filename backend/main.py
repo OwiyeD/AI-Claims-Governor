@@ -31,22 +31,22 @@ def _startup():
     db.init_db()
 
 
-@app.get("/health")
+@app.get("/api/health")
 def health():
     return {"status": "ok"}
 
 
-@app.get("/claims/samples")
+@app.get("/api/claims/samples")
 def samples():
     return {"sample_claim_ids": list_sample_claim_ids()}
 
 
-@app.post("/claims/process")
+@app.post("/api/claims/process")
 def process_raw_claim(claim: ClaimIntake):
     return process_claim(claim.model_dump())
 
 
-@app.post("/claims/process-sample/{claim_id}")
+@app.post("/api/claims/process-sample/{claim_id}")
 def process_sample(claim_id: str):
     try:
         claim = get_sample_claim(claim_id)
@@ -55,7 +55,7 @@ def process_sample(claim_id: str):
     return process_claim(claim.model_dump())
 
 
-@app.get("/claims")
+@app.get("/api/claims")
 def list_claims():
     with db.get_conn() as conn:
         rows = db.list_claims(conn)
@@ -76,7 +76,7 @@ def list_claims():
     return out
 
 
-@app.get("/claims/{claim_id}")
+@app.get("/api/claims/{claim_id}")
 def get_claim(claim_id: str):
     bundle = get_claim_bundle(claim_id)
     if not bundle:
@@ -92,7 +92,7 @@ class OverrideRequest(BaseModel):
     manager_approved: bool = False
 
 
-@app.post("/claims/{claim_id}/override")
+@app.post("/api/claims/{claim_id}/override")
 def override_claim(claim_id: str, req: OverrideRequest):
     with db.get_conn() as conn:
         try:
@@ -110,21 +110,21 @@ def override_claim(claim_id: str, req: OverrideRequest):
     return entry
 
 
-@app.get("/audit")
+@app.get("/api/audit")
 def audit_trail(claim_id: Optional[str] = None):
     with db.get_conn() as conn:
         entries = db.get_audit_trail(conn, claim_id)
     return entries
 
 
-@app.get("/audit/verify")
+@app.get("/api/audit/verify")
 def audit_verify(claim_id: Optional[str] = None):
     with db.get_conn() as conn:
         entries = db.get_audit_trail(conn, claim_id)
     return {"entries_checked": len(entries), "chain_intact": trail.verify_chain(entries)}
 
 
-@app.get("/dashboard/metrics")
+@app.get("/api/dashboard/metrics")
 def dashboard_metrics():
     with db.get_conn() as conn:
         claim_rows = db.list_claims(conn)

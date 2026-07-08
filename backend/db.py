@@ -5,11 +5,15 @@ audit logs" (Section 18.1) -- functionally equivalent for a local demo.
 """
 
 import json
+import os
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
 
-DB_PATH = Path(__file__).parent / "claimgov.db"
+# CLAIMGOV_DB_DIR lets the container point this at a mounted persistent volume
+# (e.g. the EFS mount in infra/cloudformation.yaml); defaults to the package
+# directory so local dev is unaffected.
+DB_PATH = Path(os.environ.get("CLAIMGOV_DB_DIR", Path(__file__).parent)) / "claimgov.db"
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS claims (

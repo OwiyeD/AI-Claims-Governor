@@ -8,7 +8,11 @@ import type {
   ProcessClaimResponse,
 } from "./types";
 
-const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? "http://127.0.0.1:8000";
+// Defaults to "" (relative/same-origin) so a production build calls "/api/..."
+// through whatever host served it (CloudFront routes /api/* to the backend --
+// see infra/cloudformation.yaml). Local dev points this at the FastAPI dev
+// server instead, which now serves the same /api/* paths.
+const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? "";
 
 export class ApiError extends Error {
   status: number;
@@ -19,7 +23,7 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await fetch(`${API_BASE}/api${path}`, {
     headers: { "Content-Type": "application/json" },
     ...init,
   });
@@ -87,7 +91,7 @@ export function getDashboardMetrics(): Promise<DashboardMetrics> {
 
 export async function checkHealth(): Promise<boolean> {
   try {
-    const res = await fetch(`${API_BASE}/health`, { signal: AbortSignal.timeout(2000) });
+    const res = await fetch(`${API_BASE}/api/health`, { signal: AbortSignal.timeout(2000) });
     return res.ok;
   } catch {
     return false;
